@@ -1,0 +1,196 @@
+#!/bin/bash
+
+# ============================================
+# WebSleuth v2.0 - Web Reconnaissance & Discovery Tool
+# Author: @humdiee
+# GitHub: github.com/humdiee/websleuth
+# ============================================
+
+# Detect installation directory
+SCRIPT_PATH="$(readlink -f "$0")"
+WEBSLEUTH_ROOT="$(dirname "$(dirname "$SCRIPT_PATH")")"
+
+# Check if running from installed location or source
+if [ -d "/opt/websleuth" ]; then
+    WEBSLEUTH_ROOT="/opt/websleuth"
+elif [ -d "$HOME/.local/share/websleuth" ]; then
+    WEBSLEUTH_ROOT="$HOME/.local/share/websleuth"
+fi
+
+# Source core modules
+source "$WEBSLEUTH_ROOT/lib/core/init.sh"
+source "$WEBSLEUTH_ROOT/lib/core/ui.sh"
+source "$WEBSLEUTH_ROOT/lib/core/utils.sh"
+
+# Source scan modules
+source "$WEBSLEUTH_ROOT/lib/modules/quick_scan.sh"
+source "$WEBSLEUTH_ROOT/lib/modules/advanced.sh"
+source "$WEBSLEUTH_ROOT/lib/modules/subdomains.sh"
+source "$WEBSLEUTH_ROOT/lib/modules/directories.sh"
+source "$WEBSLEUTH_ROOT/lib/modules/technology.sh"
+source "$WEBSLEUTH_ROOT/lib/modules/security.sh"
+
+# Source report modules
+source "$WEBSLEUTH_ROOT/lib/reports/text_report.sh"
+source "$WEBSLEUTH_ROOT/lib/reports/html_report.sh"
+
+# ============================================
+# CLI ARGUMENT HANDLING
+# ============================================
+show_cli_help() {
+    echo "WebSleuth v$VERSION - Web Reconnaissance Tool"
+    echo "Author: $AUTHOR"
+    echo ""
+    echo "Usage:"
+    echo "  websleuth              # Launch interactive mode"
+    echo "  websleuth quick        # Quick scan mode"
+    echo "  websleuth -t <target>  # Set target"
+    echo "  websleuth --version    # Show version"
+    echo "  websleuth --help       # Show this help"
+    echo ""
+    echo "Interactive mode provides full menu with all features."
+}
+
+parse_args() {
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --install)
+                install_websleuth
+                exit 0
+                ;;
+            --uninstall)
+                uninstall_websleuth
+                exit 0
+                ;;
+            --version|-v)
+                echo "WebSleuth v$VERSION"
+                exit 0
+                ;;
+            --help|-h)
+                show_cli_help
+                exit 0
+                ;;
+            quick)
+                init
+                get_target
+                quick_scan
+                exit 0
+                ;;
+            -t|--target)
+                TARGET="$2"
+                shift 2
+                ;;
+            *)
+                echo "Unknown option: $1"
+                show_cli_help
+                exit 1
+                ;;
+        esac
+    done
+}
+
+# ============================================
+# MAIN MENU
+# ============================================
+main_menu() {
+    while true; do
+        show_banner
+        show_menu
+        
+        echo -e "${WHITE}Select an option (1-9):${NC}"
+        read -p "> " choice
+        
+        case $choice in
+            1) quick_scan ;;
+            2) advanced_discovery ;;
+            3) subdomain_finder ;;
+            4) directory_discovery ;;
+            5) technology_detection ;;
+            6) view_previous_scans ;;
+            7) view_settings ;;
+            8) show_help_about ;;
+            9)
+                echo -e "\n${GREEN}Thank you for using WebSleuth!${NC}"
+                echo -e "${CYAN}Author: ${AUTHOR}${NC}"
+                echo -e "${YELLOW}Stay curious, stay ethical! 🔍${NC}"
+                exit 0
+                ;;
+            *)
+                echo -e "${RED}Invalid option! Please select 1-9.${NC}"
+                sleep 1
+                ;;
+        esac
+    done
+}
+
+# ============================================
+# INSTALLATION FUNCTIONS
+# ============================================
+install_websleuth() {
+    show_banner
+    echo -e "${WHITE}Installing WebSleuth v${VERSION}...${NC}"
+    echo ""
+    
+    # Check for sudo
+    if [ "$EUID" -ne 0 ]; then
+        echo -e "${RED}Please run with sudo: sudo ./install.sh${NC}"
+        exit 1
+    fi
+    
+    # Install dependencies
+    echo -e "${CYAN}[1/5] Installing dependencies...${NC}"
+    apt update -qq
+    apt install -y ffuf curl nmap whatweb wafw00f jq dnsutils host > /dev/null 2>&1
+    
+    # Create installation directory
+    echo -e "${CYAN}[2/5] Creating directories...${NC}"
+    mkdir -p /opt/websleuth
+    mkdir -p ~/.websleuth/{scans,reports,logs}
+    
+    # Copy files
+    echo -e "${CYAN}[3/5] Copying files...${NC}"
+    cp -r "$WEBSLEUTH_ROOT"/* /opt/websleuth/
+    chmod +x /opt/websleuth/bin/websleuth
+    
+    # Create symlink
+    echo -e "${CYAN}[4/5] Creating command symlink...${NC}"
+    ln -sf /opt/websleuth/bin/websleuth /usr/local/bin/websleuth
+    
+    # Create config
+    echo -e "${CYAN}[5/5] Creating configuration...${NC}"
+    create_default_config
+    
+    echo -e "\n${GREEN}✅ WebSleuth installed successfully!${NC}"
+    echo ""
+    echo -e "${WHITE}${BOLD}Usage:${NC}"
+    echo -e "  ${CYAN}websleuth${NC}        # Launch interactive mode"
+    echo -e "  ${CYAN}websleuth quick${NC}  # Quick scan with prompts"
+    echo ""
+    echo -e "${GREEN}Author: ${AUTHOR}${NC}"
+    echo -e "${BLUE}Happy sleuthing! 🔍${NC}"
+}
+
+uninstall_websleuth() {
+    echo -e "${YELLOW}Uninstalling WebSleuth...${NC}"
+    
+    if [ "$EUID" -ne 0 ]; then
+        echo -e "${RED}Please run with sudo${NC}"
+        exit 1
+    fi
+    
+    rm -rf /opt/websleuth
+    rm -f /usr/local/bin/websleuth
+    
+    echo -e "${GREEN}✅ WebSleuth uninstalled.${NC}"
+    echo -e "${YELLOW}Note: User data in ~/.websleuth was preserved.${NC}"
+}
+
+# ============================================
+# SCRIPT START
+# ============================================
+if [[ $# -gt 0 ]]; then
+    parse_args "$@"
+else
+    init
+    main_menu
+fi
