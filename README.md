@@ -49,14 +49,14 @@
 ### One-liner Install
 
 ```bash
-git clone https://github.com/humdiee/websleuth.git && cd websleuth && sudo ./install.sh
+git clone https://github.com/Humdiess/WebSleuth.git && cd websleuth && sudo ./install.sh
 ```
 
 ### Manual Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/humdiee/websleuth.git
+git clone https://github.com/Humdiess/WebSleuth.git
 cd websleuth
 
 # Run the installer
@@ -241,7 +241,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 👨‍💻 Author
 
-**humdiee** ([@humdiee](https://github.com/humdiee))
+**humdiee** ([@humdiee](https://github.com/Humdiess))
 
 ---
 
